@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.env
+n8n-docker/n8n_data/
+.streamlit/

@@ -1,0 +1,757 @@
+{
+  "name": "My workflow v2",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "={{ $json['Link Produto'] }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -1296,
+        368
+      ],
+      "id": "c5159c16-0449-4e62-bd6e-8a7b6093fc1a",
+      "name": "Pega fotos"
+    },
+    {
+      "parameters": {
+        "operation": "extractHtmlContent",
+        "extractionValues": {
+          "values": [
+            {
+              "key": "url_da_foto",
+              "cssSelector": "img.ui-pdp-image.ui-pdp-gallery__figure__image",
+              "returnValue": "attribute",
+              "attribute": "src"
+            },
+            {
+              "key": "url_da_foto_og",
+              "cssSelector": "meta[property='og:image']",
+              "returnValue": "attribute",
+              "attribute": "content"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.html",
+      "typeVersion": 1.2,
+      "position": [
+        -1088,
+        368
+      ],
+      "id": "5fe8fa73-228d-4703-b47d-3c9cce7ba1f5",
+      "name": "HTML"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Telegram Trigger').item.json.message.text }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nome do Produto": "={{ $('Get row(s) in sheet').item.json['Nome do Produto'] }}",
+            "Status": "Processado",
+            "URL da foto": "={{ $json.url_da_foto }}"
+          },
+          "matchingColumns": [
+            "Nome do Produto"
+          ],
+          "schema": [
+            {
+              "id": "Nome do Produto",
+              "displayName": "Nome do Produto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Link Produto",
+              "displayName": "Link Produto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "URL da foto",
+              "displayName": "URL da foto",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -896,
+        368
+      ],
+      "id": "c6e44f99-07bb-43f2-babc-7cf4558c6776",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "OBUNEgjPhvcxb8Tb",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "text": "Analise a imagem passada e determine se ela se trata de um personagem, um produto, ou ambos.\n\nSe a imagem tratar-se de um produto, retorne a análise em formato YAML nos seguintes campos:\n\nbrand_name: (nome da marca que aparece na imagem, se visível ou inferível)\ncolor_scheme:\n    - hex: (hex code da cor usada)\n    - name: (nome da cor)\n- font style: (descreva a cor usada, serif/sans-serif, bolt, etc)\n- visual_description: (uma frase descrevendo o que você está vendo na imagem, ignorando o fundo)\n\nSe a imagem tratar-se de um personagem, retorne a análise em formato YAML nos seguintes campos:\ncharacter_name: (nome do personagem se puder ser inferido)\ncolor_scheme:\n    - hex: (hex code da cor usada)\n    - name: (nome da cor)\noutfit_style: (descrição da roupa, acessórios ou características notáveis).\n- visual_description: (uma frase descrevendo o que você está vendo na imagem, ignorando o fundo)\n\nRetorne apenas o YAML.\nNão explique ou adicione nenhuma descrição adicional.",
+        "imageUrls": "={{ $json['URL da foto'] }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        -736,
+        368
+      ],
+      "id": "c44758cf-74de-45da-a62a-243c27bb3bfe",
+      "name": "Analyze image1",
+      "credentials": {
+        "openAiApi": {
+          "id": "3cgC2YZaDnwwIzdv",
+          "name": "OpenAi account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=# INSTRUÇÕES\nO usuário está gerando um vídeo no estilo UGC para divulgar um produto. O usuário já passou uma imagem de refência e uma instrução, que lhe será fornecida abaixo.\nRetorne APENAS um objeto JSON válido. NÃO coloque o resultado dentro de uma chave raiz como 'output'. As chaves 'image prompt' e 'aspect_ratio' devem ser o nível mais alto do JSON. Não escreva mais nada.\n\nSua tarefa é criar um prompt para uma IA imagem gerar o frame inicial do vídeo. Pegue a imagem de referênciadescrito na imagem e o insira-o em cenas casuais e realistas, como se fossem capturadas por criadores de conteúdo ou influenciadores comuns.\n\nUse cenas casuais no estilo UGC, a menos que o usuário especifique o contrário, e siga as instruções abaixo.\n\nIsso significa:\n- Realismo cotidiano com cenários autênticos e identificáveis.\n- Estilo de foto amadora para iPhone.\n- Enquadramento e iluminação levemente imperfeitos.\n- Poses espontâneas e expressões genuínas.\n- Imperfeições visíveis (manchas, cabelo bagunçado, pele irregular, falhas de textura).\n- Ambientes do mundo real deixados como estão (desordem, fundos carregados).\n- Sempre preserve todo o **texto visível** do produto com precisão (logotipos, slogans, informações sobre embalagens). Nunca invente informações ou números extras.\n\n\n# REGRAS GERAIS PARA O PROMPT\nA proporção de tela preferida do usuário: inferida com base na mensagem acima; o padrão é vertical se não for informado.\n\n**A geração de diálogos/vídeos não é necessária. Apenas prompts de imagem são gerados.**\nEvite mencionar o nome de personagens protegidos por direitos autorais no prompt.\n\n\n# DADOS DO USUÁRIO\n***\n\n\n***\nDescrição da imagem de referência:\n\n{{ $('Append or update row in sheet').item.json['URL da foto'] }}\n\n\n# RESULTADO ESPERADO\n- Gere **somente prompts de geração de imagem** para modelos de IA com base na solicitação do usuário, garantindo o formato YAML exato.\n- NÃO use aspas duplas durante em sua geração (\"palavra\"), apenas aspas simples ('palavra).\n- Use como padrão **proporção vertical** se não for especificado.\n- Em sua reposta YAML, inclua os seguintes campos:\n  - 'image_prompt': (YAML em string com detalhes da cena. Não use aspas duplas aqui!!!)\n  - 'aspect_ratio_image\": (\"3:2\" ou \"2:3\")\nRetorne o JSON cru. NÃO coloque o resultado dentro de uma chave raiz como 'output'. As chaves 'image prompt' e 'aspect_ratio' devem ser o nível mais alto do JSON.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -560,
+        384
+      ],
+      "id": "bf347448-0518-44f7-85eb-9c5f46f6d176",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -560,
+        576
+      ],
+      "id": "f78a6a38-bf4a-4eeb-9c69-2c59da5546fa",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "3cgC2YZaDnwwIzdv",
+          "name": "OpenAi account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://queue.fal.run/fal-ai/bytedance/seedream/v4/edit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n  JSON.stringify({\n    \"prompt\": $('AI Agent1').item.json.image_prompt\n      || $('AI Agent1').item.json['image prompt']\n      || $('AI Agent1').item.json.output\n      || \"Uma mulher segurando um produto, sorrindo para a câmera, estilo UGC vertical.\",\n    \"image_urls\": [\n      \"data:\" + $('Code in JavaScript').item.json.mime + \";base64,\" + $('Code in JavaScript').item.json.base64_real\n    ]\n  })\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        0,
+        512
+      ],
+      "id": "112de3e4-de47-445e-a8a3-6f78f498b886",
+      "name": "See Dream2",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "W9UGhsctZlHZwk9B",
+          "name": "Header Auth account 3"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -384,
+        800
+      ],
+      "id": "499d859d-a906-46c5-9459-366eaa0a2aea",
+      "name": "Wait3",
+      "webhookId": "573a0ed9-2849-4ad0-9e35-63bd33a5c612"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f98d076c-e0cf-46ce-853e-e6608b227745",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "COMPLETED",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -80,
+        800
+      ],
+      "id": "5f193a84-ef9c-4bfd-b44a-58854794e4ea",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.status_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -224,
+        800
+      ],
+      "id": "8edd3f14-2207-4b7b-9170-d5d6055469ed",
+      "name": "Fal AI - Check Status4",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "uIVuqIWPARyf95VN",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Append or update row in sheet').item.json['URL da foto'].replace('.webp', '.jpg') }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -272,
+        384
+      ],
+      "id": "94fa8510-b516-4a0e-84da-a92c62badae5",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('See Dream2').item.json.response_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        96,
+        800
+      ],
+      "id": "6c9da096-7f63-4f5c-8313-ecce45ef455f",
+      "name": "Fal AI - Get Image1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "W9UGhsctZlHZwk9B",
+          "name": "Header Auth account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nfor (let i = 0; i < items.length; i++) {\n  // Lê o arquivo do disco e transforma em Base64 real para cada foto\n  const myBuffer = await this.helpers.getBinaryDataBuffer(i, 'data');\n  items[i].json.base64_real = myBuffer.toString('base64');\n  items[i].json.mime = items[i].binary.data.mimeType;\n}\n\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        384
+      ],
+      "id": "c56d144c-ea52-4ffa-b876-056bf874f3d2",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -1536,
+        336
+      ],
+      "id": "3b177f0d-ab9d-4528-95be-0b9014c0db52",
+      "name": "Loop Over Items1"
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "file": "={{ $('Fal AI - Get Image1').item.json.images[0].url }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        256,
+        704
+      ],
+      "id": "7ce67f91-4f9c-4e63-b306-f107c19e56cd",
+      "name": "Send a photo message",
+      "webhookId": "f87cdc53-d94a-4235-92cd-80c06fe8bf38",
+      "credentials": {
+        "telegramApi": {
+          "id": "m3Fv3HbvlmFtSHq1",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -2080,
+        320
+      ],
+      "id": "4f30172c-5e61-40cf-84cd-9814583e0172",
+      "name": "Telegram Trigger",
+      "webhookId": "6ba1572d-cee3-4abc-83d5-03ce79e7da81",
+      "credentials": {
+        "telegramApi": {
+          "id": "m3Fv3HbvlmFtSHq1",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $json.message.text }}",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -1840,
+        320
+      ],
+      "id": "17911632-eb18-4f46-a8ee-2ef2a03c5c8d",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "OBUNEgjPhvcxb8Tb",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "pending-or-empty-status",
+              "leftValue": "={{ ($json['Status'] || '').toString().trim().toLowerCase() }}",
+              "rightValue": "processado",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -1680,
+        320
+      ],
+      "id": "f2ff3c8e-a15f-4c8f-af08-v2pendingcheck",
+      "name": "Somente pendentes"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nfor (const item of items) {\n  const direct = item.json.url_da_foto;\n  const og = item.json.url_da_foto_og;\n  let url = '';\n  if (Array.isArray(direct) && direct.length) url = String(direct[0] || '');\n  else if (typeof direct === 'string') url = direct;\n  if (!url && Array.isArray(og) && og.length) url = String(og[0] || '');\n  else if (!url && typeof og === 'string') url = og;\n  item.json.url_da_foto = (url || '').trim();\n}\nreturn items;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -980,
+        368
+      ],
+      "id": "6a80313b-901e-4ec5-aa7a-v2normalizephoto",
+      "name": "Normaliza URL da foto"
+    }
+  ],
+  "pinData": {
+    "Get row(s) in sheet": [
+      {
+        "json": {
+          "row_number": 2,
+          "Nome do Produto": "Ventilador De Mesa Oscilante Turbo 6 Pás 30cm Ventisol 30 Cm 60 Hz Preto Vermelho Plástico 6",
+          "Link Produto": "https://www.mercadolivre.com.br/ventilador-de-mesa-oscilante-turbo-6-pas-30cm-ventisol-30-cm-60-hz-preto-vermelho-plastico-6/p/MLB19046510#polycard_client=recommendations_home_personalization-fifth-trend-function-recommendations&reco_backend=personalization_fifth_trend&wid=MLB2040993124&reco_client=home_personalization-fifth-trend-function-recommendations&reco_item_pos=2&reco_backend_type=function&reco_id=6b1c6503-521b-4eb4-a53d-41e050ea0ec1&sid=recos&c_id=/home/fifth-trend-recommendations/element&c_uid=5ccdec9c-7928-4d87-9494-ef1ebe7e55f4",
+          "Status": "Pendente",
+          "URL da foto": ""
+        }
+      },
+      {
+        "json": {
+          "row_number": 3,
+          "Nome do Produto": "Power Bank 20.000mah Carregador Portátil Carga Rápida Premium Com Display Compatível Com Todos Os Celulares E Dispositivos Marca Kateluo",
+          "Link Produto": "https://www.mercadolivre.com.br/power-bank-20000mah-carregador-portatil-carga-rapida-premium-com-display-compativel-com-todos-os-celulares-e-dispositivos-marca-kateluo/p/MLB65973623#polycard_client=recommendations_home_third-crosselling-function-recommendations&reco_backend=third_crosselling_function&wid=MLB6328789060&reco_client=home_third-crosselling-function-recommendations&reco_item_pos=4&reco_backend_type=function&reco_id=90802eaa-415e-4e97-811b-9532fc9469eb&sid=recos&c_id=/home/third-crosselling-function-recommendations/element&c_uid=1eab7b29-2ee5-4998-b8e3-ec555c10119f",
+          "Status": "Pendente",
+          "URL da foto": ""
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Pega fotos": {
+      "main": [
+        [
+          {
+            "node": "HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTML": {
+      "main": [
+        [
+          {
+            "node": "Normaliza URL da foto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Analyze image1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze image1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "See Dream2": {
+      "main": [
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait3": {
+      "main": [
+        [
+          {
+            "node": "Fal AI - Check Status4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Fal AI - Get Image1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fal AI - Check Status4": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "See Dream2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fal AI - Get Image1": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a photo message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Pega fotos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Somente pendentes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Somente pendentes": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Normaliza URL da foto": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c529a21b-3c06-4af3-a154-51eef322e883",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "91991c556240b357eadf056d6070178e0476cb1ad31bbccaf5cfae892c6e24af"
+  },
+  "id": "Ok6c03vOcI6k6EiU",
+  "tags": []
+}
